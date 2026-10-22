@@ -321,14 +321,18 @@ class FuzzyPlayer(Player):
             "middle" : fuzz.trapmf(self.y_universe, [40, 80, 320, 360]),
             "close_to_me": fuzz.trimf(self.y_universe, [320, 360, 400])
         }
-
+        #Grade 5 parameters
+        paddle_offset = racket.width * 0.375 #middle of the edge zone
+        #TSK
         self.velocity_fx = {
             "fast_left" : lambda x_diff, y_diff: -self.max_v,
             "slow_left" : lambda x_diff, y_diff: -0.065 * x_diff - math.log(abs(400 - y_diff), 6.2),
             "zero" :    lambda x_diff, y_diff: 0,
             "slow_right": lambda x_diff, y_diff: 0.065 * x_diff + math.log(abs(400 - y_diff), 6.2,),
             "fast_right": lambda x_diff, y_diff: self.max_v,
-
+            #GRade 5 velocity
+            "aim_right": lambda x_diff, y_diff: 1.3 * (x_diff - paddle_offset),
+            "aim_left": lambda x_diff, y_diff: 1.3 * (x_diff + paddle_offset),
 
         }
 
@@ -366,6 +370,7 @@ class FuzzyPlayer(Player):
             for name, mf in self.y_mf.items()
         }
         # ...
+        #parameters used for
         # rule activations with Zadeh norms
         activations = {
             "fast_left": max(
@@ -385,6 +390,9 @@ class FuzzyPlayer(Player):
                 x_vals["far_right"],
                 min(x_vals["near_right"], y_vals["close_to_me"]),
             ),
+            #Grade 5
+            "aim_right": min(y_vals["close_to_me"], x_vals["near_left"]),
+            "aim_left": min(y_vals["close_to_me"], x_vals["near_right"])
         }
         total = sum(activations.values())
         if total == 0:
