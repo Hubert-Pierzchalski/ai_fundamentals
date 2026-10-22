@@ -229,7 +229,7 @@ class HumanPlayer(Player):
 
 import numpy as np
 import matplotlib.pyplot as plt
-
+import math
 
 class FuzzyPlayer(Player):
     def __init__(self, racket: Racket, ball: Ball, board: Board):
@@ -280,7 +280,7 @@ class FuzzyPlayer(Player):
 
         # for TSK:
         self.max_v = 10
-        h_tsk = 18
+        h_tsk = 14
         self.x_universe = np.linspace(-300,300,601)
         self.y_universe = np.linspace(0, 400, 401)
 
@@ -294,25 +294,25 @@ class FuzzyPlayer(Player):
             'near_left' : fuzz.trimf(
                 self.x_universe,
                 [
-                    -3 * h, -1.5 * h, 0
+                    -3 * h_tsk, -1.5 * h_tsk, 0
                 ]
             ),
             "center" : fuzz.trimf(
                 self.x_universe,
                 [
-                    -1.5 * h, 0, 1.5 * h
+                    -1.5 * h_tsk, 0, 1.5 * h_tsk
                 ]
             ),
             "near_right" : fuzz.trimf(
                 self.x_universe,
                 [
-                    0, 1.5 * h, 3 * h
+                    0, 1.5 * h_tsk, 3 * h_tsk
                 ]
             ),
             "far_right" : fuzz.trapmf(
                 self.x_universe,
                 [
-                    1.5 * h, 3 * h, 300, 300
+                    1.5 * h_tsk, 3 * h_tsk, 300, 300
                 ]
             )
         }
@@ -324,9 +324,9 @@ class FuzzyPlayer(Player):
 
         self.velocity_fx = {
             "fast_left" : lambda x_diff, y_diff: -self.max_v,
-            "slow_left" : lambda x_diff, y_diff: -0.3 * x_diff + np.sqrt(0.3) * y_diff,
+            "slow_left" : lambda x_diff, y_diff: -0.065 * x_diff - math.log(abs(400 - y_diff), 6.2),
             "zero" :    lambda x_diff, y_diff: 0,
-            "slow_right": lambda x_diff, y_diff: 0.3 * x_diff + np.sqrt(0.3) * y_diff,
+            "slow_right": lambda x_diff, y_diff: 0.065 * x_diff + math.log(abs(400 - y_diff), 6.2,),
             "fast_right": lambda x_diff, y_diff: self.max_v,
 
 
@@ -396,7 +396,9 @@ class FuzzyPlayer(Player):
             activations[val] * self.velocity_fx[val](x_diff, y_diff)
             for val in activations
         ) / sum(activations[val] for val in activations)
-        print(x_diff, y_diff, velocity)
+
+        # if abs(velocity) >= 10:
+        #     print("ZERO ACTIVATION", x_diff, y_diff, x_vals, y_vals)
         return int(round(np.clip(velocity, -self.max_v, self.max_v)))
 
 
