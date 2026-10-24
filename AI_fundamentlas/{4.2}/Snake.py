@@ -10,7 +10,7 @@ import random
 
 from adodbapi.ado_consts import directions
 
-FPS = 68
+FPS = 20
 
 INIT_LENGTH = 4
 
@@ -307,12 +307,13 @@ class SearchBasedPlayer(Player):
         blockade_set = obstacles_location.union(snake_location)
         # print(source_node, destination_node, blockade_set)
 
-        raw_path = self._bfs(source_node, destination_node, blockade_set)
+        # raw_path = self._bfs(source_node, destination_node, blockade_set)
 
+        raw_path = self._dfs(source_node, destination_node, blockade_set)
         # print(source_node, destination_node, raw_path)
 
         if raw_path == None:
-            raise RuntimeError("No possible path")
+            raise RuntimeError("No path to the fruit")
 
 
         raw_path = np.array(raw_path)
@@ -366,6 +367,36 @@ class SearchBasedPlayer(Player):
 
         return path
 
+    def _dfs(self, source_node, destination_node, blockade_set):
+        stack = [source_node]
+        visited = {source_node: None}
+        while stack:
+            current_node = stack.pop()
+
+            if current_node == destination_node:
+                break
+
+            for direction in Direction:
+                neighbour = (current_node[0] + direction[0], current_node[1] + direction[1])
+                if ((0 <= neighbour[0] < GRID_WIDTH) and
+                        (0 <= neighbour[1] < GRID_HEIGHT) and
+                        neighbour not in blockade_set and
+                        neighbour not in visited):
+                    visited[neighbour] = current_node
+                    stack.append(neighbour)
+
+        if destination_node not in visited:
+            return None
+
+        path = []
+        curr = destination_node
+        while curr is not None:
+            path.append(curr)
+            curr = visited[curr]
+
+        path.reverse()
+
+        return path
 
 if __name__ == "__main__":
     snake = Snake(WIDTH, WIDTH, INIT_LENGTH)
