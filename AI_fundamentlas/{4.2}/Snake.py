@@ -10,7 +10,7 @@ import random
 
 from adodbapi.ado_consts import directions
 
-FPS = 20
+FPS = 60
 
 INIT_LENGTH = 4
 
@@ -312,7 +312,7 @@ class SearchBasedPlayer(Player):
         # raw_path = self._dfs(source_node, destination_node, obstacles_location, snake_location)
         raw_path = self._dijkastra(source_node, destination_node, obstacles_location, snake_location)
 
-        # print(source_node, destination_node, raw_path)
+        # print(source_node, destination_node, raw_path, snake.positions)
 
         if raw_path == None:
             raise RuntimeError("No path to the fruit")
@@ -442,7 +442,7 @@ class SearchBasedPlayer(Player):
                 break
 
         if dist[destination_node] == np.inf:
-            return []  # Brak bezpiecznej ścieżki do celu
+            return None  # Brak bezpiecznej ścieżki do celu
 
         path = []
         current = destination_node
