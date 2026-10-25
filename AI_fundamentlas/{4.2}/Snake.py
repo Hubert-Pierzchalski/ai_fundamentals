@@ -287,6 +287,8 @@ class HumanPlayer(Player):
 # DO NOT MODIFY CODE ABOVE THIS LINE
 # ----------------------------------
 import numpy as np
+import heapq
+import sys
 
 class SearchBasedPlayer(Player):
     def __init__(self):
@@ -304,12 +306,12 @@ class SearchBasedPlayer(Player):
         #obstacles
         obstacles_location = {(item.position.x, item.position.y) for item in obstacles[0]} #[x, y]
         snake_location = {(snake_part.x,snake_part.y) for snake_part in snake.positions} #[x, y]
-        blockade_set = obstacles_location.union(snake_location)
-        # print(source_node, destination_node, blockade_set)
 
-        # raw_path = self._bfs(source_node, destination_node, blockade_set)
+        # raw_path = self._bfs(source_node, destination_node, obstacles_location, snake_location)
 
-        raw_path = self._dfs(source_node, destination_node, blockade_set)
+        # raw_path = self._dfs(source_node, destination_node, obstacles_location, snake_location)
+        raw_path = self._dijkastra(source_node, destination_node, obstacles_location, snake_location)
+
         # print(source_node, destination_node, raw_path)
 
         if raw_path == None:
@@ -334,7 +336,9 @@ class SearchBasedPlayer(Player):
         # ...
         pass
 
-    def _bfs(self, source_node, destination_node, blockade_set):
+    def _bfs(self, source_node, destination_node, obstacles_location, snake_location):
+        blockade_set = obstacles_location.union(snake_location)
+
         #GRID_WIDTH and GRID_HEIGHT
         queue = deque([source_node])
         visited = {source_node : None}
@@ -367,7 +371,9 @@ class SearchBasedPlayer(Player):
 
         return path
 
-    def _dfs(self, source_node, destination_node, blockade_set):
+    def _dfs(self, source_node, destination_node, obstacles_location, snake_location):
+        blockade_set = obstacles_location.union(snake_location)
+
         stack = [source_node]
         visited = {source_node: None}
         while stack:
@@ -397,6 +403,55 @@ class SearchBasedPlayer(Player):
         path.reverse()
 
         return path
+
+    def _dijkastra(self, source_node, destination_node, obstacles_location, snake_location):
+
+        obstacle_weight = np.sqrt(GRID_HEIGHT ** 2 + GRID_WIDTH ** 2)
+
+        pq = []
+        # visited = {source_node: [[0, None]]}
+
+        dist = np.inf * np.ones((GRID_WIDTH, GRID_HEIGHT)) #x,y
+        dist[source_node] = 0
+        parent = {source_node: None}
+
+        heapq.heappush(pq, (0, source_node))
+        while pq:
+            distance, current_node = heapq.heappop(pq)
+
+            if distance > dist[current_node]:
+                continue
+
+            for direction in Direction:
+                neighbour = (current_node[0] + direction[0], current_node[1] + direction[1])
+
+                if ((0 > neighbour[0] or neighbour[0] >= GRID_WIDTH) or
+                        (0 > neighbour[1] or neighbour[1] >= GRID_HEIGHT) or
+                        neighbour in snake_location  #eating part of yourself ends the game therefore possiblity of such route has to be excluded.
+                ):
+                    continue
+
+                weight = obstacle_weight if neighbour in obstacles_location else 1
+
+                if dist[current_node] + weight < dist[neighbour]:
+                    dist[neighbour] = dist[current_node] + weight
+                    parent[neighbour] = current_node
+                    heapq.heappush(pq, (dist[neighbour], neighbour))
+
+            if current_node == destination_node:
+                break
+
+        if dist[destination_node] == np.inf:
+            return []  # Brak bezpiecznej ścieżki do celu
+
+        path = []
+        current = destination_node
+        while current is not None:
+            path.append(current)
+            current = parent[current]  # Cofamy się do rodzica
+
+        return path[::-1]  # Odwracamy listę, aby szła od source do
+
 
 if __name__ == "__main__":
     snake = Snake(WIDTH, WIDTH, INIT_LENGTH)
