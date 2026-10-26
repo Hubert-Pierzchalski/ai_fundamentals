@@ -290,6 +290,9 @@ import numpy as np
 import heapq
 import sys
 
+def manhattan_distance(source_node, destination_node):
+    return abs(source_node[0]- destination_node[0]) + abs(source_node[1] - destination_node[1])
+
 class SearchBasedPlayer(Player):
     def __init__(self):
         super(SearchBasedPlayer, self).__init__()
@@ -310,7 +313,10 @@ class SearchBasedPlayer(Player):
         # raw_path = self._bfs(source_node, destination_node, obstacles_location, snake_location)
 
         # raw_path = self._dfs(source_node, destination_node, obstacles_location, snake_location)
-        raw_path = self._dijkastra(source_node, destination_node, obstacles_location, snake_location)
+
+        # raw_path = self._dijkastra(source_node, destination_node, obstacles_location, snake_location)
+
+        raw_path = self._A_star(source_node, destination_node, obstacles_location, snake_location)
 
         # print(source_node, destination_node, raw_path, snake.positions)
 
@@ -452,6 +458,59 @@ class SearchBasedPlayer(Player):
 
         return path[::-1]  # Odwracamy listę, aby szła od source do
 
+    def _A_star(self, source_node, destination_node, obstacles_location, snake_location):
+
+        obstacle_weight = np.sqrt(GRID_HEIGHT ** 2 + GRID_WIDTH ** 2)
+
+        pq = []
+        # visited = {source_node: [[0, None]]}
+
+        dist = np.inf * np.ones((GRID_WIDTH, GRID_HEIGHT)) #x,y
+        dist[source_node] = 0
+        parent = {source_node: None}
+
+        heapq.heappush(pq, (0, source_node))
+        while pq:
+            distance, current_node = heapq.heappop(pq)
+
+            if current_node == destination_node:
+                break
+
+            if distance > dist[current_node] + manhattan_distance(current_node, destination_node):
+                continue
+
+            for direction in Direction:
+                neighbour = (current_node[0] + direction[0], current_node[1] + direction[1])
+
+                if ((0 > neighbour[0] or neighbour[0] >= GRID_WIDTH) or
+                        (0 > neighbour[1] or neighbour[1] >= GRID_HEIGHT) or
+                        neighbour in snake_location  #eating part of yourself ends the game therefore possiblity of such route has to be excluded.
+                ):
+                    continue
+
+
+                weight = obstacle_weight if neighbour in obstacles_location else 1
+                g = dist[current_node] + weight
+
+                if g < dist[neighbour]:
+                    dist[neighbour] = g
+                    parent[neighbour] = current_node
+
+                    h = manhattan_distance(neighbour, destination_node)
+                    f = g + h
+
+                    heapq.heappush(pq, (f, neighbour))
+
+        if dist[destination_node] == np.inf:
+            return None  # Brak bezpiecznej ścieżki do celu
+
+        path = []
+        current = destination_node
+        while current is not None:
+            path.append(current)
+            current = parent[current]
+
+        return path[::-1]
 
 if __name__ == "__main__":
     snake = Snake(WIDTH, WIDTH, INIT_LENGTH)
